@@ -189,12 +189,12 @@ body.style-tweaker-bg-image-active.is-mobile {
         }
     }
 
-    &.is-floating-nav:not(.auto-full-screen):not(.style-tweaker-sliding-sidebar) {
+    &.is-floating-nav:not(.auto-full-screen) {
         .mobile-navbar.mod-raised,
         .view-actions.mod-raised,
         .view-action.mod-raised {
             background-color: transparent;
-            background-image: var(--style-tweaker-glass-mask), var(--style-tweaker-bg-image);
+            /* background-image: var(--style-tweaker-glass-mask), var(--style-tweaker-bg-image); */
             background-size: auto, cover;
             background-position:
                 0 0,
@@ -237,6 +237,11 @@ body.style-tweaker-bg-image-active.is-mobile {
     .mobile-tab-switcher .mobile-tab-switcher-scroll .mobile-tab-preview,
     .mobile-tab-switcher .mobile-tab-switcher-scroll .mobile-tab-preview .mobile-tab-preview-empty,
     .mobile-tab-switcher .mobile-tab-switcher-scroll .mobile-tab-preview .close-button {
+        background-color: transparent;
+    }
+
+    /* 工作区抽屉标签菜单按钮：原生不透明背景盖住壁纸，需透明透出。 */
+    button.clickable-icon.workspace-drawer-tab-menu {
         background-color: transparent;
     }
 
@@ -372,11 +377,21 @@ body.style-tweaker-bg-image-active.is-mobile {
 
     .modal.mod-settings .modal-header,
     .modal.mod-community-modal .modal-header {
-        position: relative;
+        /* position: relative; */
     }
 
     .modal.mod-sidebar-layout .modal-content .vertical-tab-content {
         background-color: transparent;
         padding-top: 0;
+    }
+
+    .modal.mod-settings.mod-sidebar-layout .setting-tab-screen>.setting-screen-title {
+        position: sticky;
+    }
+}
+
+body.style-tweaker-bg-image-active.is-mobile.style-tweaker-native-interface {
+    .modal.mod-sidebar-layout .modal-content .vertical-tab-content {
+        padding-bottom: 200px;
     }
 }

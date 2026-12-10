@@ -141,6 +141,12 @@ body.style-tweaker-bg-image-active.is-phone > .modal-container {
     background-attachment: scroll, fixed;
 }
 
+/* 手机端：设置页标题栏与分组标题栏使用透明底色 */
+body.style-tweaker-bg-image-active.is-phone .modal.mod-settings.mod-sidebar-layout .setting-screen-title:after,
+body.style-tweaker-bg-image-active.is-phone .modal.mod-settings.mod-sidebar-layout .setting-page-titlebar:after {
+    background-color: transparent;
+}
+
 /* 其他弹框（非设置，位于 modal-container 内）：同款玻璃表面。 */
 body.style-tweaker-bg-image-active .modal-container .modal:not(.mod-settings) {
     /* 与系统浮层同款：玻璃模糊之上再垫一层随主题切换的半透明底色，保证可读 */

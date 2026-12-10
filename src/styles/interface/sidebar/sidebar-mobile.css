@@ -19,6 +19,10 @@ body.is-mobile.style-tweaker-mobile-drawer-tabs-top .workspace-drawer-tab-option
     order: 0;
 }
 
+body.is-mobile.style-tweaker-mobile-drawer-tabs-top .workspace-drawer-tab-bar {
+    order: 0;
+}
+
 body.is-mobile.style-tweaker-mobile-drawer-tabs-top .workspace-drawer-tab-options-list {
     padding-top: var(--touch-size-l);
     padding-bottom: var(--size-4-2);

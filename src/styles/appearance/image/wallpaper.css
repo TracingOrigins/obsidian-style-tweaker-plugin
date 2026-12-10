@@ -81,6 +81,6 @@ body.style-tweaker-bg-image-active {
             0 0,
             center;
         background-repeat: repeat, no-repeat;
-        background-attachment: scroll, fixed;
+        /* background-attachment: scroll, fixed; */
     }
 }

@@ -17,8 +17,8 @@ import {
 import { EditorLineTypeStateService } from "./shared/editor-line-type-state-service";
 import { MobileDrawerNavStateService } from "./shared/mobile-drawer-nav-state-service";
 import { EmbedDocumentStateService } from "./shared/embed-document-state-service";
-import { MobileSlidingSidebarStateService } from "./shared/mobile-sliding-sidebar-state-service";
 import { TabBeforeActiveStateService } from "./shared/tab-before-active-state-service";
+import { NativeInterfaceStateService } from "./shared/native-interface-state-service";
 import { LayoutService } from "./interface/layout-service";
 import { LeftRightSpaceService } from "./interface/left-right-space-service";
 import { StatusBarService } from "./interface/statusbar-service";
@@ -54,6 +54,9 @@ export class StyleServiceRegistry {
         const legacySidebar = new SidebarDesktopService(this.plugin);
         this.backgroundService = new BackgroundService(this.plugin, this.getSettings);
         this.services = [
+            // 原生界面状态：从 Obsidian 配置 mobileNativeInterface 读取开关并挂门控类，
+            // 必须排在背景服务之前，保证背景 CSS 首帧即可按该状态选择壁纸承载方式。
+            new NativeInterfaceStateService(this.plugin, this.getSettings),
             // 界面背景服务：启用状态由其内部 apply() 依据 backgroundType / 是否解析出真实图片自判。
             this.backgroundService,
             // 主题色服务：按深浅色选中的 accent 覆盖全局强调色变量（深色系 / 浅色系）。
@@ -109,9 +112,6 @@ export class StyleServiceRegistry {
             // 内嵌文档（canvas 卡片 / embed 的 iframe）状态：给内嵌文档 body 挂
             // style-tweaker-inside-iframe，供 canvas-glass.css 门控，避免在 CSS 里使用 :has()
             new EmbedDocumentStateService(this.plugin, this.getSettings),
-            // 移动端「滑动侧边栏」状态：该设置无原生类，读 app.vault.getConfig
-            // 后挂 style-tweaker-sliding-sidebar，供 ui-glass.css 用 :not() 切换壁纸/透明策略
-            new MobileSlidingSidebarStateService(this.plugin, this.getSettings),
             new TabBeforeActiveStateService(this.plugin, this.getSettings),
         ];
     }

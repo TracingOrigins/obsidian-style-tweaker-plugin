@@ -55,12 +55,15 @@ export function buildTokensCss(opts: {
         /* 深色主题 token：遮罩色=黑、纯色=solidDark、表面色=半透明主题色 */
         body.theme-dark {
             --style-tweaker-mask-color: #000;
+            /* rgba() 用的通道值：原生界面模式下把「图片 + 遮罩」合并进容器背景，避免全屏固定伪元素。 */
+            --style-tweaker-mask-rgb: 0, 0, 0;
             --style-tweaker-solid: ${solidDark};
             --style-tweaker-surface: color-mix(in srgb, var(--background-primary) 70%, transparent);
         }
         /* 浅色主题 token：遮罩色=白、纯色=solidLight、表面色=半透明主题色 */
         body.theme-light {
             --style-tweaker-mask-color: #fff;
+            --style-tweaker-mask-rgb: 255, 255, 255;
             --style-tweaker-solid: ${solidLight};
             --style-tweaker-surface: color-mix(in srgb, var(--background-primary) 70%, transparent);
         }
@@ -70,15 +73,18 @@ export function buildTokensCss(opts: {
 /**
  * 生成壁纸层 CSS（桌面 + 移动统一方案）。
  *
- * 采用统一的 body::before 双伪元素方案（图片层 ::before + 遮罩层 ::after），
- * 桌面端与移动端完全一致：
+ * 普通模式采用 body::before 双伪元素方案（图片层 ::before + 遮罩层 ::after）：
  *   - 图片层 body::before（fixed, z-index:-1）承载背景图，永远在根层最底，
  *     不受任何子元素 z-index / isolation 遮挡。
  *   - 遮罩层 body::after（fixed, z-index:-1）叠加半透明遮罩色（dark=黑、light=白，
  *     来自 --style-tweaker-mask-color），不透明度由 --style-tweaker-bg-opacity 控制
- *     （值越大图片越清晰）。::after 在 ::before 之后绘制，叠于图片之上、内容之下。
+ *     （这是遮罩 alpha，值越大图片越淡）。::after 在 ::before 之后绘制，叠于图片之上、内容之下。
  * 各 UI 容器只需 background:transparent 即可透出 body::before 壁纸，
  * 无需为每个窗口/浮层单独挂背景。
+ *
+ * 手机布局的原生界面模式（body.style-tweaker-native-interface，由配置 mobileNativeInterface
+ * + is-mobile/is-phone 共同限定）下改用 .app-container 自身的合并背景层：主文档与侧栏 WebView
+ * 各自渲染本文档解析出的壁纸，同时避免全屏 fixed 伪元素在侧栏滑动时遮挡主内容区；桌面端不变。
  *
  * 为何统一到 body::before：
  *   - 原先桌面端用 .workspace 直接背景，但 .titlebar 与 .workspace 是兄弟节点，
@@ -107,7 +113,9 @@ export function buildBackgroundLayerCss(): string {
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
-            background-attachment: fixed;
+            /* 不写 background-attachment: fixed：元素本身已 position:fixed 相对视口固定，
+               再加 fixed 无额外视觉收益，却会让原生侧栏 WebView 滑动时每帧重采样整屏背景，
+               表现为侧栏收起时卡顿一下。 */
         }
         body.style-tweaker-bg-image-active.theme-dark::after,
         body.style-tweaker-bg-image-active.theme-light::after {
@@ -134,27 +142,55 @@ export function buildBackgroundLayerCss(): string {
             background-color: transparent;
             background-image: none;
         }
-        /* 移动端抽屉打开时：navbar/tabbar 降到 z-index:-1，使其低于所有 0 层内容（含抽屉）。
-         关键点：Obsidian 移动端 .mobile-navbar 原生 z-index 本就高于 .workspace-drawer，
-         默认模式"正常"只是因为两者都不透明、视觉上抽屉覆盖了 navbar；透明化后 navbar 的按钮盒子
-         浮在 drawer 之上，故必须显式降层。navbar 是 .app-container 直接子级、drawer 嵌在
-         .horizontal-main-container（移动端常带 transform 创建独立 context）内，两者不在同级比较，
-         只能把 navbar 降到根 context 的 -1 层：与 body::before（壁纸层，同为 -1）同层但 DOM 更晚，
-         navbar 仍透出壁纸、非重叠区照常显示；重叠区被 0 层的抽屉覆盖。navbar 不隐藏。
-         判定覆盖抽屉打开常见状态：抽屉含 .is-open，或存在抽屉遮罩 .workspace-drawer-backdrop。 */
+        /* 原生界面模式：配置 mobileNativeInterface 由 NativeInterfaceStateService 读取，
+           再映射为 body.style-tweaker-native-interface。此模式下全屏 fixed 伪元素会在
+           侧栏 WebView 滑动时被提升为独立合成层并遮住主内容区（右下角悬浮按钮），
+           position:absolute / z-index 调整均无效，因此不再渲染伪元素。
+           壁纸也不能挂在 .app-container：它铺满整个 WebView，侧栏滑动后仍会留下全屏合成层。
+           改为分别挂到实际可见内容容器：主区域 .workspace-split.mod-root、左右抽屉
+           .workspace-drawer；各文档仍使用本文档解析出的 --style-tweaker-bg-image。 */
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface::before,
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface::after {
+            display: none !important;
+        }
+        /* 原生 sheet 设置页是 body 直挂 modal，不属于主区域/抽屉，需要单独承载壁纸。
+           桌面独立设置窗口不会挂 style-tweaker-native-interface，因此不受这里影响。 */
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface .workspace-split.mod-vertical.mod-root.mod-visible,
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface .workspace-drawer.mod-primary.mod-left.has-native-bottom-bar,
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface .workspace-drawer.mod-secondary.mod-right.has-native-bottom-bar,
+        body.style-tweaker-bg-image-active.style-tweaker-native-interface > .modal.mod-settings.mod-sidebar-layout {
+            background-color: transparent !important;
+            background-image: linear-gradient(
+                    rgba(var(--style-tweaker-mask-rgb), var(--style-tweaker-bg-opacity)),
+                    rgba(var(--style-tweaker-mask-rgb), var(--style-tweaker-bg-opacity))
+                ),
+                var(--style-tweaker-bg-image) !important;
+            background-size: cover, cover;
+            background-position: center, center;
+            background-repeat: no-repeat, no-repeat;
+            background-attachment: scroll, scroll;
+        }
+        /* 移动端抽屉打开时把 navbar/tabbar 降到 z-index:-1：实测这会导致滑动侧栏时
+           navbar 掉到壁纸层后面"颜色变淡"，且 :has() 依赖的 .is-open / backdrop 到关闭
+           动画结束才移除，造成卡顿一下才恢复。先注释验证，若抽屉按钮不被 navbar 遮挡
+           即可删除。原规则保留如下：
         body.is-mobile:has(.workspace-drawer.is-open) .mobile-navbar,
         body.is-mobile:has(.workspace-drawer.is-open) .mobile-tabbar,
         body.is-mobile:has(.workspace-drawer-backdrop) .mobile-navbar,
         body.is-mobile:has(.workspace-drawer-backdrop) .mobile-tabbar {
             z-index: -1 !important;
-        }
+        } */
     `;
 }
 
 // 背景层承载方式：
-//   - 壁纸层统一为 body::before 双伪元素（图片层 + 遮罩层，见 buildBackgroundLayerCss），
+//   - 普通模式：壁纸层统一为 body::before 双伪元素（图片层 + 遮罩层，见 buildBackgroundLayerCss），
 //     根层最底、不受任何子元素 z-index / isolation 遮挡；各 UI 子内容透明即透出壁纸，
 //     不透明度由 body::after 遮罩（读取 token --style-tweaker-bg-opacity）控制。
+//   - 手机布局的原生界面模式：由配置 mobileNativeInterface + 主文档 is-mobile/is-phone 共同限定，
+//     壁纸与遮罩分别合并进主区域 .workspace-split.mod-root、左右 .workspace-drawer，
+//     原生 sheet 设置页则挂在 body 直挂 modal 上；不再使用全屏伪元素或 .app-container，
+//     避免侧栏 WebView 滑动后残留全屏合成层；桌面端不受影响。
 //   - 原生 UI 容器的透明化 / 玻璃浮层 / 纯色覆盖规则已全部迁移到静态 CSS
 //     （src/styles/appearance/image/ui-glass.css、src/styles/appearance/solid/solid.css），
 //     由 styles.css 加载。图片规则以 .style-tweaker-bg-image-active 为前缀，
